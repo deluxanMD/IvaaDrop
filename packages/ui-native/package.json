@@ -1,0 +1,27 @@
+{
+  "name": "@ivaadrop/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .turbo"
+  },
+  "dependencies": {
+    "@ivaadrop/design-tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@ivaadrop/config": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "typescript": "catalog:"
+  }
+}

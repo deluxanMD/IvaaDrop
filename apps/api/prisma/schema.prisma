@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  placed
+  preparing
+  ready
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+model Order {
+  id         String      @id @default(uuid()) @db.Uuid
+  status     OrderStatus @default(placed)
+  totalPence Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
