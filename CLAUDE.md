@@ -48,6 +48,20 @@ The API needs PostgreSQL (`docker compose up -d`) and `apps/api/.env`, copied fr
 Prettier and ESLint are the source of truth: 2 spaces, single quotes, trailing commas,
 100 columns. Do not disable a lint rule or weaken a tsconfig to get a check to pass.
 
+### Modularity
+
+These rules apply to the whole repository: front ends, the API and the packages.
+
+- Do not pile bulky code into a single file. Build small, reusable modules instead.
+- Give each file one clear responsibility. Split a component, hook, controller, service or
+  helper into its own file once it does more than one job.
+- Reuse what exists before writing new code. Extract repeated UI or logic rather than copying it.
+- Shared UI goes in `packages/ui-web` or `packages/ui-native`, and logic two apps need goes in
+  `packages/`. Code used by one feature or API module stays in that folder.
+- In `apps/api`, controllers only handle HTTP and services hold the business logic. Split a
+  service that grows several concerns into focused providers, and move logic that two modules
+  need into a provider one of them exports, or into a shared module.
+
 ### TypeScript
 
 - Strict mode with `noUncheckedIndexedAccess`. Handle the `undefined` case.
