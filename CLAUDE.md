@@ -134,7 +134,10 @@ or a config plugin.
 
 ## Git and safety
 
-- Commit or push only when asked. Never push straight to `main`; open a pull request.
+- Trunk-based development: `main` is the only long-lived branch. Do not create a `dev` branch.
+- Branch from `main` with a short-lived `feat/...`, `fix/...` or `chore/...` branch, open a pull
+  request into `main`, and squash and merge once CI passes.
+- Commit or push only when asked. Never push straight to `main`.
 - Use Conventional Commits: `feat(api): add order endpoint`.
 - Commit under the user's own Git configuration. Do not set `user.name` or `user.email`, pass
   `--author`, or set `GIT_AUTHOR_*` / `GIT_COMMITTER_*`.
