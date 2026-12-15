@@ -1,3 +1,4 @@
+import { usePhoneSignIn } from '@ivaadrop/auth-native';
 import { VerifyCodeView } from '@ivaadrop/ui-native';
 import { parseUkMobile } from '@ivaadrop/utils';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,6 +7,7 @@ export function VerifyScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ phone?: string }>();
   const phone = parseUkMobile(params.phone ?? '');
+  const { pending, error, requestCode, verifyCode } = usePhoneSignIn();
 
   if (phone === null) return <Redirect href="/sign-in" />;
 
@@ -13,12 +15,16 @@ export function VerifyScreen() {
     <VerifyCodeView
       phone={phone}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
-      // No backend yet: any six digits are accepted and no new text is sent.
-      onVerify={() => {
-        if (router.canDismiss()) router.dismissAll();
-        router.replace('/home');
+      pending={pending}
+      error={error}
+      onVerify={(code) => {
+        void verifyCode(phone, code).then((signedIn) => {
+          if (!signedIn) return;
+          if (router.canDismiss()) router.dismissAll();
+          router.replace('/home');
+        });
       }}
-      onResend={() => {}}
+      onResend={() => void requestCode(phone)}
     />
   );
 }

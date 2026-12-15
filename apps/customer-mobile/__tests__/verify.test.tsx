@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
 import VerifyRoute from '@/app/verify';
 
@@ -9,6 +9,13 @@ const mockRouter = {
   canGoBack: () => true,
   canDismiss: () => true,
 };
+const mockSignIn = {
+  pending: false,
+  error: null as string | null,
+  requestCode: jest.fn(),
+  verifyCode: jest.fn(),
+};
+jest.mock('@ivaadrop/auth-native', () => ({ usePhoneSignIn: () => mockSignIn }));
 let mockParams: { phone?: string } = {};
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof ReactNative>('react-native');
@@ -23,6 +30,10 @@ describe('customer number verification', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams = { phone: '7700900123' };
+    mockSignIn.pending = false;
+    mockSignIn.error = null;
+    mockSignIn.requestCode.mockResolvedValue(true);
+    mockSignIn.verifyCode.mockResolvedValue(true);
   });
 
   afterEach(() => jest.useRealTimers());
@@ -50,7 +61,41 @@ describe('customer number verification', () => {
     await fireEvent.changeText(screen.getByLabelText('6-digit code'), '481 205');
     await fireEvent.press(screen.getByRole('button', { name: 'Verify and continue' }));
 
-    expect(mockRouter.replace).toHaveBeenCalledWith('/home');
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/home'));
+    expect(mockSignIn.verifyCode).toHaveBeenCalledWith('7700900123', '481205');
+    expect(mockRouter.dismissAll).toHaveBeenCalled();
+  });
+
+  it('stays on the screen when the code is refused', async () => {
+    mockSignIn.verifyCode.mockResolvedValue(false);
+    mockSignIn.error = 'That code is wrong or has expired.';
+    await render(<VerifyRoute />);
+
+    await fireEvent.changeText(screen.getByLabelText('6-digit code'), '481205');
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify and continue' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('That code is wrong or has expired.');
+    await waitFor(() => expect(mockSignIn.verifyCode).toHaveBeenCalled());
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('disables verifying while a request is in flight', async () => {
+    mockSignIn.pending = true;
+    await render(<VerifyRoute />);
+
+    expect(screen.getByRole('button', { name: 'Verify and continue' })).toBeDisabled();
+  });
+
+  it('sends a new code on request', async () => {
+    jest.useFakeTimers();
+    await render(<VerifyRoute />);
+    for (let second = 0; second < 30; second += 1) {
+      await act(() => jest.advanceTimersByTime(1000));
+    }
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Send again' }));
+
+    expect(mockSignIn.requestCode).toHaveBeenCalledWith('7700900123');
   });
 
   it('offers to send again only after the countdown', async () => {

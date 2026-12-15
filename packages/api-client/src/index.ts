@@ -56,3 +56,5 @@ export function createApiClient({ baseUrl, fetch: request = fetch }: ApiClientOp
     },
   };
 }
+
+export type ApiClient = ReturnType<typeof createApiClient>;

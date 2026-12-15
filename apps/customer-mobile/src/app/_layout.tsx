@@ -1,8 +1,10 @@
+import { AuthProvider } from '@ivaadrop/auth-native';
 import { useAppFonts, usePalette } from '@ivaadrop/ui-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { api } from '@/lib/api';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -19,12 +21,14 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: palette.background },
-        }}
-      />
+      <AuthProvider api={api}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: palette.background },
+          }}
+        />
+      </AuthProvider>
     </>
   );
 }

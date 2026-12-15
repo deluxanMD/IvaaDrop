@@ -15,12 +15,23 @@ const CODE_LENGTH = 6;
 type VerifyCodeViewProps = {
   /** The ten digits after +44. */
   phone: string;
+  /** A request is in flight; the button is disabled until it finishes. */
+  pending?: boolean;
+  /** A problem from the server, shown under the code. */
+  error?: string | null;
   onBack: () => void;
   onVerify: (code: string) => void;
   onResend: () => void;
 };
 
-export function VerifyCodeView({ phone, onBack, onVerify, onResend }: VerifyCodeViewProps) {
+export function VerifyCodeView({
+  phone,
+  pending = false,
+  error = null,
+  onBack,
+  onVerify,
+  onResend,
+}: VerifyCodeViewProps) {
   const palette = usePalette();
   const [code, setCode] = useState('');
   const [incomplete, setIncomplete] = useState(false);
@@ -52,7 +63,8 @@ export function VerifyCodeView({ phone, onBack, onVerify, onResend }: VerifyCode
           }}
         />
         {incomplete ? <ErrorMessage message={`Enter all ${CODE_LENGTH} digits.`} /> : null}
-        <Button label="Verify and continue" onPress={verify} />
+        {error && !incomplete ? <ErrorMessage message={error} /> : null}
+        <Button label="Verify and continue" onPress={verify} disabled={pending} />
       </View>
       <ResendCode onResend={onResend} />
       <Text style={[styles.footer, { color: palette.textMuted }]}>

@@ -14,6 +14,7 @@ Grocery delivery: a shop dashboard, a customer app, a driver app and an API, in 
 | `packages/api-client`    | Typed API client for the front ends      |
 | `packages/utils`         | Money, phone number and order rules      |
 | `packages/design-tokens` | Colours and spacing, light and dark      |
+| `packages/auth-native`   | Sign-in session and hooks for mobile     |
 | `packages/ui-native`     | Components shared by the mobile apps     |
 | `packages/ui-web`        | Dashboard components                     |
 | `packages/config`        | Shared ESLint and TypeScript config      |
@@ -166,8 +167,13 @@ and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
 - **SMS:** `SmsSender` has a console implementation for development and tests, which prints codes
   to the API log and is refused when `NODE_ENV=production`. The Twilio sender is a stub: finish
   `twilio-sms-sender.ts` and set the `TWILIO_*` values before real texts can be sent.
-- Nothing yet checks the access token on other routes, and the mobile sign-in screens still use
-  placeholder behaviour.
+- **Mobile apps:** the customer and driver sign-in and verify screens call these endpoints through
+  `@ivaadrop/auth-native`, which keeps the session in the device keychain or keystore
+  (`expo-secure-store`) and renews it with the refresh token on launch. Set
+  `EXPO_PUBLIC_API_URL` in the app's `.env` (on an Android emulator use `http://10.0.2.2:4000`).
+  Signing out only forgets the session on the device; there is no server-side sign-out yet.
+- Nothing yet checks the access token on other routes. Any UK mobile number can register, so
+  the driver app's "ask the shop to add you" rule is not enforced by the API yet.
 
 ## Not set up yet
 

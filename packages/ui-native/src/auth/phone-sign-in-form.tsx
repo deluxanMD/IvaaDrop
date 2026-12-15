@@ -10,11 +10,21 @@ import { usePalette } from '../theme/use-palette';
 type PhoneSignInFormProps = {
   submitLabel: string;
   hint?: string;
+  /** A request is in flight; the button is disabled until it finishes. */
+  pending?: boolean;
+  /** A problem from the server, shown under the field. */
+  error?: string | null;
   /** Receives the ten digits after +44. */
   onSubmit: (phone: string) => void;
 };
 
-export function PhoneSignInForm({ submitLabel, hint, onSubmit }: PhoneSignInFormProps) {
+export function PhoneSignInForm({
+  submitLabel,
+  hint,
+  pending = false,
+  error = null,
+  onSubmit,
+}: PhoneSignInFormProps) {
   const palette = usePalette();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -38,11 +48,12 @@ export function PhoneSignInForm({ submitLabel, hint, onSubmit }: PhoneSignInForm
           }}
         />
         {invalid ? <ErrorMessage message="Enter a UK mobile number." /> : null}
-        {hint && !invalid ? (
+        {error && !invalid ? <ErrorMessage message={error} /> : null}
+        {hint && !invalid && !error ? (
           <Text style={[styles.hint, { color: palette.textMuted }]}>{hint}</Text>
         ) : null}
       </View>
-      <Button label={submitLabel} onPress={submit} />
+      <Button label={submitLabel} onPress={submit} disabled={pending} />
     </View>
   );
 }

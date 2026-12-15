@@ -6,19 +6,20 @@ Guidance for AI agents working in this repository. Setup steps are in [README.md
 
 Ivaa Drop is a grocery delivery product in a pnpm workspace run by Turborepo.
 
-| Path                     | Contents                               | Tests  |
-| ------------------------ | -------------------------------------- | ------ |
-| `apps/shop-web`          | Shop staff dashboard: React 19, Vite   | Vitest |
-| `apps/customer-mobile`   | Customer app: Expo SDK 58, Expo Router | Jest   |
-| `apps/driver-mobile`     | Driver app: Expo SDK 58, Expo Router   | Jest   |
-| `apps/api`               | NestJS 12 (ESM), Prisma 7, PostgreSQL  | Vitest |
-| `packages/contracts`     | Zod schemas and inferred types         | Vitest |
-| `packages/utils`         | Money, phone number and order rules    | Vitest |
-| `packages/api-client`    | Typed HTTP client for the front ends   | Vitest |
-| `packages/design-tokens` | Colours, spacing, radius               | Vitest |
-| `packages/ui-web`        | Components for the dashboard           | None   |
-| `packages/ui-native`     | Components for the mobile apps         | None   |
-| `packages/config`        | Shared ESLint and TypeScript config    | None   |
+| Path                     | Contents                               | Tests         |
+| ------------------------ | -------------------------------------- | ------------- |
+| `apps/shop-web`          | Shop staff dashboard: React 19, Vite   | Vitest        |
+| `apps/customer-mobile`   | Customer app: Expo SDK 58, Expo Router | Jest          |
+| `apps/driver-mobile`     | Driver app: Expo SDK 58, Expo Router   | Jest          |
+| `apps/api`               | NestJS 12 (ESM), Prisma 7, PostgreSQL  | Vitest        |
+| `packages/contracts`     | Zod schemas and inferred types         | Vitest        |
+| `packages/utils`         | Money, phone number and order rules    | Vitest        |
+| `packages/api-client`    | Typed HTTP client for the front ends   | Vitest        |
+| `packages/design-tokens` | Colours, spacing, radius               | Vitest        |
+| `packages/ui-web`        | Components for the dashboard           | None          |
+| `packages/auth-native`   | Mobile session store and sign-in hooks | Via app tests |
+| `packages/ui-native`     | Components for the mobile apps         | None          |
+| `packages/config`        | Shared ESLint and TypeScript config    | None          |
 
 ## Commands
 
