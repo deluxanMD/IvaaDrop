@@ -13,7 +13,7 @@ Ivaa Drop is a grocery delivery product in a pnpm workspace run by Turborepo.
 | `apps/driver-mobile`     | Driver app: Expo SDK 58, Expo Router   | Jest   |
 | `apps/api`               | NestJS 12 (ESM), Prisma 7, PostgreSQL  | Vitest |
 | `packages/contracts`     | Zod schemas and inferred types         | Vitest |
-| `packages/utils`         | Money and order status rules           | Vitest |
+| `packages/utils`         | Money, phone number and order rules    | Vitest |
 | `packages/api-client`    | Typed HTTP client for the front ends   | Vitest |
 | `packages/design-tokens` | Colours, spacing, radius               | Vitest |
 | `packages/ui-web`        | Components for the dashboard           | None   |

@@ -1,8 +1,9 @@
-import { colors, spacing } from '@ivaadrop/design-tokens';
-import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { spacing } from '@ivaadrop/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
+import { usePalette } from '../theme/use-palette';
 
 export function ScreenTitle({ title }: { title: string }) {
-  const palette = colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const palette = usePalette();
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
