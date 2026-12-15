@@ -12,7 +12,7 @@ Grocery delivery: a shop dashboard, a customer app, a driver app and an API, in 
 | `apps/api`               | API (NestJS, Prisma, PostgreSQL)         |
 | `packages/contracts`     | Zod schemas and types shared by all apps |
 | `packages/api-client`    | Typed API client for the front ends      |
-| `packages/utils`         | Money and order status rules             |
+| `packages/utils`         | Money, phone number and order rules      |
 | `packages/design-tokens` | Colours and spacing, light and dark      |
 | `packages/ui-native`     | Components shared by the mobile apps     |
 | `packages/ui-web`        | Dashboard components                     |

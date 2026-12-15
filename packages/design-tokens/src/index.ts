@@ -12,6 +12,13 @@ export const colors = {
     success: '#eaf6e1',
     danger: '#fde8ec',
     warning: '#fff3df',
+    border: '#8e83a6',
+    divider: '#e4ddee',
+    accent: '#6bb83d',
+    onAccent: '#1b3a08',
+    accentText: '#3d7a1c',
+    dangerText: '#a3163a',
+    socialMark: '#000000',
   },
   dark: {
     background: '#150e24',
@@ -25,6 +32,13 @@ export const colors = {
     success: '#1e3017',
     danger: '#3a1220',
     warning: '#3a2a10',
+    border: '#7c6f99',
+    divider: '#34294d',
+    accent: '#8bd15e',
+    onAccent: '#12290a',
+    accentText: '#a5e07c',
+    dangerText: '#ff9fb2',
+    socialMark: '#ffffff',
   },
 } as const;
 
