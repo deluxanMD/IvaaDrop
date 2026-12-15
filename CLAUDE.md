@@ -108,6 +108,11 @@ These rules apply to the whole repository: front ends, the API and the packages.
   `styles.css` still has literal colours; keep them in step with the tokens.
 - **Configuration** is validated in `apps/api/src/config/env.ts`. Add new variables there and
   to `.env.example`.
+- **Auth** is phone number plus one-time code in `apps/api/src/modules/auth`. Never store or log a
+  code outside `ConsoleSmsSender`, and keep every refusal at verify-OTP identical. `AUTH_SECRET`
+  and `TWILIO_*` are secrets: never put values in git. The Twilio sender is a stub.
+- **Database:** Prisma migrations are committed in `apps/api/prisma/migrations`. Change the schema
+  with `pnpm --filter @ivaadrop/api db:migrate`; never edit an applied migration.
 - **Accessibility:** label interactive elements and give screen headings the header role.
 
 ## Designs

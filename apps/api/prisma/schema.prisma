@@ -23,3 +23,43 @@ model Order {
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 }
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  /// Normalised E.164 number, for example +447700900123.
+  phone         String         @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+}
+
+/// One sign-in code sent to a phone. Only an HMAC of the code is stored, never the code.
+/// Rows double as the rate-limit ledger, so they are kept after use.
+model OtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String
+  /// IP address of the request-OTP call, for per-IP rate limiting.
+  requestIp  String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  /// Set when the code is used, or when a newer challenge replaces this one.
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([requestIp, createdAt])
+}
+
+/// A refresh token is opaque and single use; only its SHA-256 hash is stored.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}

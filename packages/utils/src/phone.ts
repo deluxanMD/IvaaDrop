@@ -13,3 +13,9 @@ export function parseUkMobile(input: string): string | null {
 export function formatUkMobile(national: string): string {
   return `+44 ${national.slice(0, 4)} ${national.slice(4)}`;
 }
+
+/** Normalises a UK mobile number to E.164 (`+447700900123`), or `null` if it is not one. */
+export function toUkE164(input: string): string | null {
+  const national = parseUkMobile(input);
+  return national ? `+44${national}` : null;
+}

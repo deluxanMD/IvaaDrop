@@ -49,6 +49,29 @@ services:
       - key: CORS_ORIGINS
         scope: RUN_TIME
         value: https://shop.example.com
+      # The API sits behind App Platform's proxy; the OTP rate limit needs the client's real IP.
+      - key: TRUST_PROXY
+        scope: RUN_TIME
+        value: 'true'
+      # Signs access tokens and keys one-time code hashes. Set the value in the dashboard
+      # (openssl rand -base64 48); the spec only declares it.
+      - key: AUTH_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      # Codes are sent through Twilio. The sender is a stub until it is implemented, so sign-in
+      # will not work in production before then. The console sender is refused in production.
+      - key: SMS_PROVIDER
+        scope: RUN_TIME
+        value: twilio
+      - key: TWILIO_ACCOUNT_SID
+        scope: RUN_TIME
+        type: SECRET
+      - key: TWILIO_AUTH_TOKEN
+        scope: RUN_TIME
+        type: SECRET
+      - key: TWILIO_FROM_NUMBER
+        scope: RUN_TIME
+        type: SECRET
 
 jobs:
   # Applies pending Prisma migrations before each new version receives traffic.
