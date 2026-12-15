@@ -32,6 +32,12 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 ```
 
+Then set `AUTH_SECRET` in `apps/api/.env` (at least 32 characters):
+
+```bash
+openssl rand -base64 48
+```
+
 ```bash
 docker compose up -d
 ```
@@ -129,11 +135,41 @@ job runs `prisma migrate deploy` before the new version takes traffic, and the h
 | `DATABASE_CA_CERT` | The database CA, bound by the spec; the API verifies TLS against it |
 | `CORS_ORIGINS`     | Origins allowed to call the API from a browser                      |
 | `PORT`             | Defaults to 4000; the spec sets `http_port` to match                |
+| `AUTH_SECRET`      | SECRET: signs access tokens and keys code hashes (32+ characters)   |
+| `SMS_PROVIDER`     | `twilio` in production (the console sender is refused there)        |
+| `TWILIO_*`         | SECRETs: account SID, auth token and sending number                 |
+| `TRUST_PROXY`      | `true` on App Platform so rate limits see the client IP             |
 
-No secret is stored in git. Add any future secret in the DigitalOcean dashboard (or as an
+Set the SECRET values in the DigitalOcean dashboard after creating the app. No secret is stored in git. Add any future secret in the DigitalOcean dashboard (or as an
 encrypted `type: SECRET` value) rather than in `.do/app.yaml`.
+
+## Authentication
+
+Customers and drivers sign in with their UK mobile number. The flow is in
+`apps/api/src/modules/auth`, with request and response shapes in `packages/contracts/src/auth.ts`
+and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
+
+| Endpoint                 | Does                                                                     |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `POST /auth/request-otp` | Normalises the number to E.164, sends a six-digit code (valid 5 minutes) |
+| `POST /auth/verify-otp`  | Checks the code; creates the user on first success; returns a session    |
+| `POST /auth/refresh`     | Trades a refresh token for a new session                                 |
+
+- **Codes** are stored only as an HMAC keyed with `AUTH_SECRET` and the challenge id. A challenge
+  is single use, locks after 5 wrong attempts and is replaced when a new code is requested. Every
+  refusal returns the same `401`, so it does not reveal why.
+- **Rate limits** count challenge rows in the database: 3 requests per phone number and 10 per IP
+  address per 10 minutes (`429` beyond that). Set `TRUST_PROXY=true` behind a proxy.
+- **Tokens:** the access token is a 15 minute HS256 JWT (`sub` is the user id). The refresh token
+  is random, lasts 30 days, is stored only as a SHA-256 hash and rotates on every use. Reusing an
+  old refresh token revokes all of that user's refresh tokens.
+- **SMS:** `SmsSender` has a console implementation for development and tests, which prints codes
+  to the API log and is refused when `NODE_ENV=production`. The Twilio sender is a stub: finish
+  `twilio-sms-sender.ts` and set the `TWILIO_*` values before real texts can be sent.
+- Nothing yet checks the access token on other routes, and the mobile sign-in screens still use
+  placeholder behaviour.
 
 ## Not set up yet
 
-Authentication, payments, live tracking, database migrations, end-to-end tests,
+Payments, live tracking, end-to-end tests,
 the dashboard and mobile deployments, and error monitoring. App icons are Expo placeholders.

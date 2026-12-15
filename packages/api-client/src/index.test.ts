@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { createApiClient } from './index.js';
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, createApiClient } from './index.js';
 
 const respond =
   (body: unknown, status = 200) =>
   () =>
     Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+const session = {
+  accessToken: 'jwt',
+  accessTokenExpiresInSeconds: 900,
+  refreshToken: 'refresh',
+  user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123' },
+};
 
 describe('createApiClient', () => {
   it('returns a validated health response', async () => {
@@ -15,5 +22,48 @@ describe('createApiClient', () => {
   it('rejects a failed request', async () => {
     const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond({}, 500) });
     await expect(api.health()).rejects.toThrow('500');
+  });
+});
+
+describe('auth', () => {
+  it('posts the phone number to request a code', async () => {
+    const fetch = vi.fn(respond({ phone: '+447700900123', expiresInSeconds: 300 }));
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch });
+
+    await expect(api.auth.requestOtp({ phone: '07700 900123' })).resolves.toEqual({
+      phone: '+447700900123',
+      expiresInSeconds: 300,
+    });
+    expect(fetch).toHaveBeenCalledWith('http://api.test/auth/request-otp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: '07700 900123' }),
+    });
+  });
+
+  it('returns the validated session after verifying a code', async () => {
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond(session) });
+    await expect(api.auth.verifyOtp({ phone: '07700900123', code: '123456' })).resolves.toEqual(
+      session,
+    );
+  });
+
+  it('refreshes a session', async () => {
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond(session) });
+    await expect(api.auth.refresh({ refreshToken: 'refresh' })).resolves.toEqual(session);
+  });
+
+  it('exposes the status of a refused code', async () => {
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond({}, 401) });
+    const failure = await api.auth
+      .verifyOtp({ phone: '07700900123', code: '000000' })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({ status: 401 });
+  });
+
+  it('rejects a malformed session', async () => {
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond({ nope: true }) });
+    await expect(api.auth.refresh({ refreshToken: 'x' })).rejects.toThrow();
   });
 });
