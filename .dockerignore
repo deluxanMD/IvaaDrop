@@ -1,0 +1,22 @@
+# Build context for apps/api/Dockerfile (built from the repository root).
+**/node_modules
+**/dist
+**/.turbo
+**/.expo
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+apps/api/src/generated
+apps/*-mobile/android
+apps/*-mobile/ios
+.git
+.github
+.husky
+.vscode
+Design
+.DS_Store
+
+# secrets
+**/.env
+**/.env.*
+!**/.env.example

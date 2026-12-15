@@ -3,6 +3,11 @@ import { z } from 'zod';
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.url(),
+  /** PEM certificate authority that signed the database server certificate (managed databases). */
+  DATABASE_CA_CERT: z
+    .string()
+    .optional()
+    .transform((value) => (value?.trim() ? value : undefined)),
   CORS_ORIGINS: z
     .string()
     .default('')

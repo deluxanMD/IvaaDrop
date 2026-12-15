@@ -1,0 +1,68 @@
+# DigitalOcean App Platform spec for the API. No secrets live here: the database credentials
+# come from the managed database bindings, and values marked SECRET are set in the dashboard.
+# Deployments are started by .github/workflows/deploy.yml after CI passes, so auto-deploy is off.
+name: ivaadrop-api
+region: lon
+
+databases:
+  - name: db
+    engine: PG
+    version: '17'
+    production: true
+    # Create this cluster first (see "Deployment" in the README). A spec cannot create a
+    # production cluster, only a development one.
+    cluster_name: ivaadrop-db
+    db_name: ivaadrop
+    db_user: ivaadrop
+
+services:
+  - name: api
+    dockerfile_path: apps/api/Dockerfile
+    source_dir: /
+    github:
+      repo: deluxanMD/IvaaDrop
+      branch: main
+      deploy_on_push: false
+    http_port: 4000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /health
+      initial_delay_seconds: 20
+      period_seconds: 10
+      timeout_seconds: 3
+      failure_threshold: 3
+    routes:
+      - path: /
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '4000'
+      - key: DATABASE_URL
+        scope: RUN_AND_BUILD_TIME
+        value: ${db.DATABASE_URL}
+      - key: DATABASE_CA_CERT
+        scope: RUN_TIME
+        value: ${db.CA_CERT}
+      # Comma-separated origins allowed to call the API from a browser, such as the dashboard.
+      - key: CORS_ORIGINS
+        scope: RUN_TIME
+        value: https://shop.example.com
+
+jobs:
+  # Applies pending Prisma migrations before each new version receives traffic.
+  - name: migrate
+    kind: PRE_DEPLOY
+    dockerfile_path: apps/api/Dockerfile
+    source_dir: /
+    github:
+      repo: deluxanMD/IvaaDrop
+      branch: main
+      deploy_on_push: false
+    run_command: ./node_modules/.bin/prisma migrate deploy
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
