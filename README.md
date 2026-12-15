@@ -83,7 +83,57 @@ Git hooks (Husky):
 - In the mobile apps, add Expo libraries with `pnpm exec expo install <name>` so versions match the SDK.
 - Never commit `.env` files. Variables prefixed `VITE_` or `EXPO_PUBLIC_` are visible to users, so keep secrets out of them.
 
+## Deployment
+
+The API runs on [DigitalOcean App Platform](https://docs.digitalocean.com/products/app-platform/)
+with a Managed PostgreSQL cluster. `apps/api/Dockerfile` builds the image, `.do/app.yaml` describes
+the app, and `.github/workflows/deploy.yml` deploys `main` after CI passes. The dashboard and the
+mobile apps are not deployed yet.
+
+Build and run the image locally from the repository root:
+
+```bash
+docker build -f apps/api/Dockerfile -t ivaadrop-api .
+```
+
+```bash
+docker run --rm -p 4000:4000 -e DATABASE_URL=postgresql://ivaadrop:ivaadrop@host.docker.internal:5432/ivaadrop ivaadrop-api
+```
+
+### One-time setup
+
+1. Create a Managed PostgreSQL 17 cluster named `ivaadrop-db` in London (`lon1`), with a database
+   `ivaadrop` and a user `ivaadrop`.
+2. In DigitalOcean, install the GitHub integration for this repository (Apps > Create App >
+   GitHub), then create the app from the spec. Review it first, because this creates billable
+   resources:
+
+   ```bash
+   doctl apps create --spec .do/app.yaml
+   ```
+
+3. Set `CORS_ORIGINS` in `.do/app.yaml` to the dashboard's real origin.
+4. In GitHub, create an environment named `production` (add a required reviewer to approve each
+   deploy), add the secret `DIGITALOCEAN_ACCESS_TOKEN` (a token with read and write access to
+   Apps), and set the repository variable `DEPLOY_ENABLED` to `true`.
+
+After that, every push to `main` that passes CI waits for approval and then deploys. A pre-deploy
+job runs `prisma migrate deploy` before the new version takes traffic, and the health check at
+`GET /health` must pass for the deploy to succeed.
+
+### Configuration
+
+| Variable           | Purpose                                                             |
+| ------------------ | ------------------------------------------------------------------- |
+| `DATABASE_URL`     | Bound to the managed database by the spec                           |
+| `DATABASE_CA_CERT` | The database CA, bound by the spec; the API verifies TLS against it |
+| `CORS_ORIGINS`     | Origins allowed to call the API from a browser                      |
+| `PORT`             | Defaults to 4000; the spec sets `http_port` to match                |
+
+No secret is stored in git. Add any future secret in the DigitalOcean dashboard (or as an
+encrypted `type: SECRET` value) rather than in `.do/app.yaml`.
+
 ## Not set up yet
 
 Authentication, payments, live tracking, database migrations, end-to-end tests,
-deployment and error monitoring. App icons are Expo placeholders.
+the dashboard and mobile deployments, and error monitoring. App icons are Expo placeholders.
