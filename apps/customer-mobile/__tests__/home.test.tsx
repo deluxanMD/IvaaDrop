@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
-import HomeRoute from '@/app/home';
+import HomeRoute from '@/app/(tabs)/home';
 
 let mockSession: { user: { profile: object | null } } | null = null;
 jest.mock('@ivaadrop/auth-native', () => ({ useAuth: () => ({ session: mockSession }) }));
