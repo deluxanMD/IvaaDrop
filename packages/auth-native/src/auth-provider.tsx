@@ -1,11 +1,9 @@
 import { ApiError, type ApiClient } from '@ivaadrop/api-client';
-import type { AuthSession } from '@ivaadrop/contracts';
+import type { AuthSession, UserProfile } from '@ivaadrop/contracts';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AuthContext, type AuthState } from './auth-context';
+import { renewIfExpired } from './renew-session';
 import { sessionStore, type StoredSession } from './session-store';
-
-/** A token this close to expiry is renewed before use. */
-const EXPIRY_MARGIN_MS = 30_000;
 
 type Status = AuthState['status'];
 
@@ -13,12 +11,9 @@ type Status = AuthState['status'];
 async function restoreSession(api: ApiClient): Promise<StoredSession | null> {
   const stored = await sessionStore.load();
   if (!stored) return null;
-  if (stored.accessTokenExpiresAt - EXPIRY_MARGIN_MS > Date.now()) return stored;
 
   try {
-    return await sessionStore.save(
-      await api.auth.refresh({ refreshToken: stored.session.refreshToken }),
-    );
+    return await renewIfExpired(api, stored);
   } catch (error) {
     // A refused token is dead for good. Anything else, such as no signal, may pass, so keep it.
     if (error instanceof ApiError) await sessionStore.clear();
@@ -56,9 +51,26 @@ export function AuthProvider({ api, children }: { api: ApiClient; children: Reac
     setStatus('signedOut');
   }, []);
 
+  const updateProfile = useCallback(
+    async (profile: UserProfile) => {
+      try {
+        const stored = await sessionStore.load();
+        if (!stored) return await signOut();
+        const fresh = await renewIfExpired(api, stored);
+        const user = await api.users.updateProfile(profile, fresh.session.accessToken);
+        setSession((await sessionStore.saveUser(fresh, user)).session);
+      } catch (error) {
+        // The server no longer accepts this session, so only signing in again can help.
+        if (error instanceof ApiError && error.status === 401) await signOut();
+        throw error;
+      }
+    },
+    [api, signOut],
+  );
+
   const value = useMemo(
-    () => ({ status, session, api, signIn, signOut }),
-    [status, session, api, signIn, signOut],
+    () => ({ status, session, api, signIn, signOut, updateProfile }),
+    [status, session, api, signIn, signOut, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -65,12 +65,12 @@ class FakeTable {
 
 /**
  * Stands in for `PrismaService` in tests that must not need a database. Only the calls made by
- * the auth module are implemented, with the matching rules those calls use.
+ * the auth and users modules are implemented, with the matching rules those calls use.
  */
 export class FakePrisma {
   readonly otpChallenge = new FakeTable(() => ({ attempts: 0, consumedAt: null }));
   private readonly refreshTokens = new FakeTable(() => ({ revokedAt: null }));
-  private readonly users = new FakeTable(() => ({}));
+  private readonly users = new FakeTable(() => ({ firstName: null, lastName: null, email: null }));
 
   readonly refreshToken = {
     create: (args: { data: Row }) => this.refreshTokens.create(args),
@@ -87,5 +87,11 @@ export class FakePrisma {
     upsert: async ({ where, create }: { where: Where; update: Row; create: Row }) =>
       this.users.rows.find((row) => matches(row, where)) ??
       (await this.users.create({ data: create })),
+    update: async ({ where, data }: { where: Where; data: Row }) => {
+      await this.users.updateMany({ where, data });
+      const row = this.users.rows.find((candidate) => matches(candidate, where));
+      if (!row) throw new Error('No such user');
+      return row;
+    },
   };
 }

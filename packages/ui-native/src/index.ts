@@ -11,6 +11,7 @@ export * from './icons/bag-icon';
 export * from './icons/truck-icon';
 export * from './icons/wallet-icon';
 export * from './layout/screen';
+export * from './profile/profile-setup-view';
 export * from './theme/fonts';
 export * from './theme/use-app-fonts';
 export * from './theme/use-palette';

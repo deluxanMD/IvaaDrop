@@ -18,6 +18,7 @@ import {
 import { PrismaService } from '../../database/prisma.service.js';
 import { CODE_VERIFIER, type CodeVerifier } from './otp/code-verifier.js';
 import { OtpRateLimiter } from './otp/otp-rate-limiter.service.js';
+import { toAuthUser } from './to-auth-user.js';
 import { TokenService } from './token.service.js';
 
 /** Phone sign-in: request a code, verify it, and refresh the session. */
@@ -62,7 +63,7 @@ export class AuthService {
       update: {},
       create: { phone },
     });
-    return this.tokens.issueSession({ id: user.id, phone: user.phone });
+    return this.tokens.issueSession(toAuthUser(user));
   }
 
   refresh({ refreshToken }: RefreshRequest): Promise<AuthSession> {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { userProfileSchema } from './profile.js';
 
 /** What the user typed. The API normalises it to E.164, so any common local format is accepted. */
 const phoneInputSchema = z.string().trim().min(1).max(32);
@@ -38,7 +39,12 @@ export type VerifyOtpRequest = z.infer<typeof verifyOtpRequestSchema>;
 export const refreshRequestSchema = z.object({ refreshToken: z.string().min(1).max(256) });
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
 
-export const authUserSchema = z.object({ id: z.uuid(), phone: z.string() });
+export const authUserSchema = z.object({
+  id: z.uuid(),
+  phone: z.string(),
+  /** `null` until the user has given their details, which the apps ask for after sign-in. */
+  profile: userProfileSchema.nullable().default(null),
+});
 export type AuthUser = z.infer<typeof authUserSchema>;
 
 /** Returned by verify-OTP and refresh. The access token is a short-lived JWT. */
