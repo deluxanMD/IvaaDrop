@@ -116,4 +116,24 @@ describe('phone sign-in', () => {
     await refresh(first.refreshToken).expect(401);
     await refresh('nonsense').expect(401);
   });
+
+  it('registers a Sri Lankan number when the country is LK', async () => {
+    await requestOtp({ phone: '077 123 4567', country: 'LK' })
+      .expect(200)
+      .expect({ phone: '+94771234567', expiresInSeconds: 300 });
+    expect(sms.sent[0]?.to).toBe('+94771234567');
+
+    const response = await verifyOtp({
+      phone: '+94 77 123 4567',
+      country: 'LK',
+      code: sms.lastCode(),
+    }).expect(200);
+    expect(session(response).user.phone).toBe('+94771234567');
+  });
+
+  it('reads the number by its country', async () => {
+    await requestOtp({ phone: '07700 900123', country: 'LK' }).expect(400);
+    await requestOtp({ phone: '077 123 4567' }).expect(400);
+    await requestOtp({ phone: '077 123 4567', country: 'US' }).expect(400);
+  });
 });

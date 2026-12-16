@@ -1,3 +1,4 @@
+import { usePhoneSignIn } from '@ivaadrop/auth-native';
 import {
   fonts,
   Headline,
@@ -16,6 +17,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export function SignInScreen() {
   const palette = usePalette();
   const router = useRouter();
+  const { pending, error, requestCode } = usePhoneSignIn();
 
   return (
     <Screen>
@@ -35,7 +37,18 @@ export function SignInScreen() {
       </View>
       <PhoneSignInForm
         submitLabel="Send me a code"
-        onSubmit={(phone) => router.push({ pathname: '/verify', params: { phone } })}
+        pending={pending}
+        error={error}
+        onSubmit={(phone) => {
+          void requestCode(phone).then((sent) => {
+            if (sent) {
+              router.push({
+                pathname: '/verify',
+                params: { phone: phone.national, country: phone.country },
+              });
+            }
+          });
+        }}
       />
       <Text style={[styles.footer, { color: palette.textMuted }]}>
         New driver? Ask the shop to add you, then sign in here.

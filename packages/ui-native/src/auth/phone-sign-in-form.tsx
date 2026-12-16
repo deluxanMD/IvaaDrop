@@ -1,4 +1,5 @@
-import { parseUkMobile } from '@ivaadrop/utils';
+import type { CountryCode } from '@ivaadrop/contracts';
+import { parseMobile, phoneCountries, type PhoneNumber } from '@ivaadrop/utils';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../controls/button';
@@ -10,25 +11,41 @@ import { usePalette } from '../theme/use-palette';
 type PhoneSignInFormProps = {
   submitLabel: string;
   hint?: string;
-  /** Receives the ten digits after +44. */
-  onSubmit: (phone: string) => void;
+  /** A request is in flight; the button is disabled until it finishes. */
+  pending?: boolean;
+  /** A problem from the server, shown under the field. */
+  error?: string | null;
+  /** Receives the chosen country and the digits after its country code. */
+  onSubmit: (phone: PhoneNumber) => void;
 };
 
-export function PhoneSignInForm({ submitLabel, hint, onSubmit }: PhoneSignInFormProps) {
+export function PhoneSignInForm({
+  submitLabel,
+  hint,
+  pending = false,
+  error = null,
+  onSubmit,
+}: PhoneSignInFormProps) {
   const palette = usePalette();
+  const [country, setCountry] = useState<CountryCode>('GB');
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
 
   const submit = () => {
-    const phone = parseUkMobile(value);
-    setInvalid(phone === null);
-    if (phone !== null) onSubmit(phone);
+    const national = parseMobile(country, value);
+    setInvalid(national === null);
+    if (national !== null) onSubmit({ country, national });
   };
 
   return (
     <View style={styles.form}>
       <View style={styles.field}>
         <PhoneField
+          country={country}
+          onCountryChange={(next) => {
+            setCountry(next);
+            setInvalid(false);
+          }}
           value={value}
           invalid={invalid}
           onSubmit={submit}
@@ -37,12 +54,17 @@ export function PhoneSignInForm({ submitLabel, hint, onSubmit }: PhoneSignInForm
             setInvalid(false);
           }}
         />
-        {invalid ? <ErrorMessage message="Enter a UK mobile number." /> : null}
-        {hint && !invalid ? (
+        {invalid ? (
+          <ErrorMessage
+            message={`Enter a valid ${phoneCountries[country].adjective} mobile number.`}
+          />
+        ) : null}
+        {error && !invalid ? <ErrorMessage message={error} /> : null}
+        {hint && !invalid && !error ? (
           <Text style={[styles.hint, { color: palette.textMuted }]}>{hint}</Text>
         ) : null}
       </View>
-      <Button label={submitLabel} onPress={submit} />
+      <Button label={submitLabel} onPress={submit} disabled={pending} />
     </View>
   );
 }

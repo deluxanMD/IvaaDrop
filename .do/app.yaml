@@ -58,18 +58,17 @@ services:
       - key: AUTH_SECRET
         scope: RUN_TIME
         type: SECRET
-      # Codes are sent through Twilio. The sender is a stub until it is implemented, so sign-in
-      # will not work in production before then. The console sender is refused in production.
+      # Codes are sent through Twilio. The console sender is refused in production.
       - key: SMS_PROVIDER
         scope: RUN_TIME
-        value: twilio
+        value: twilio-verify
       - key: TWILIO_ACCOUNT_SID
         scope: RUN_TIME
         type: SECRET
       - key: TWILIO_AUTH_TOKEN
         scope: RUN_TIME
         type: SECRET
-      - key: TWILIO_FROM_NUMBER
+      - key: TWILIO_VERIFY_SERVICE_SID
         scope: RUN_TIME
         type: SECRET
 

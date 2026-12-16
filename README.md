@@ -14,6 +14,7 @@ Grocery delivery: a shop dashboard, a customer app, a driver app and an API, in 
 | `packages/api-client`    | Typed API client for the front ends      |
 | `packages/utils`         | Money, phone number and order rules      |
 | `packages/design-tokens` | Colours and spacing, light and dark      |
+| `packages/auth-native`   | Sign-in session and hooks for mobile     |
 | `packages/ui-native`     | Components shared by the mobile apps     |
 | `packages/ui-web`        | Dashboard components                     |
 | `packages/config`        | Shared ESLint and TypeScript config      |
@@ -136,8 +137,8 @@ job runs `prisma migrate deploy` before the new version takes traffic, and the h
 | `CORS_ORIGINS`     | Origins allowed to call the API from a browser                      |
 | `PORT`             | Defaults to 4000; the spec sets `http_port` to match                |
 | `AUTH_SECRET`      | SECRET: signs access tokens and keys code hashes (32+ characters)   |
-| `SMS_PROVIDER`     | `twilio` in production (the console sender is refused there)        |
-| `TWILIO_*`         | SECRETs: account SID, auth token and sending number                 |
+| `SMS_PROVIDER`     | `twilio-verify` in production (the console sender is refused there) |
+| `TWILIO_*`         | SECRETs: account SID, auth token and Verify service SID             |
 | `TRUST_PROXY`      | `true` on App Platform so rate limits see the client IP             |
 
 Set the SECRET values in the DigitalOcean dashboard after creating the app. No secret is stored in git. Add any future secret in the DigitalOcean dashboard (or as an
@@ -145,15 +146,17 @@ encrypted `type: SECRET` value) rather than in `.do/app.yaml`.
 
 ## Authentication
 
-Customers and drivers sign in with their UK mobile number. The flow is in
+Customers and drivers sign in with their mobile number and a one-time code. The United Kingdom
+(`GB`, +44) and Sri Lanka (`LK`, +94) are supported; the apps show a country code dropdown that
+defaults to the UK, and requests carry a `country` (default `GB`). Sri Lanka is handy for testing. The flow is in
 `apps/api/src/modules/auth`, with request and response shapes in `packages/contracts/src/auth.ts`
 and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
 
-| Endpoint                 | Does                                                                     |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `POST /auth/request-otp` | Normalises the number to E.164, sends a six-digit code (valid 5 minutes) |
-| `POST /auth/verify-otp`  | Checks the code; creates the user on first success; returns a session    |
-| `POST /auth/refresh`     | Trades a refresh token for a new session                                 |
+| Endpoint                 | Does                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `POST /auth/request-otp` | Normalises the number to E.164 for its country, sends a six-digit code (valid 5 minutes) |
+| `POST /auth/verify-otp`  | Checks the code; creates the user on first success; returns a session                    |
+| `POST /auth/refresh`     | Trades a refresh token for a new session                                                 |
 
 - **Codes** are stored only as an HMAC keyed with `AUTH_SECRET` and the challenge id. A challenge
   is single use, locks after 5 wrong attempts and is replaced when a new code is requested. Every
@@ -164,10 +167,18 @@ and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
   is random, lasts 30 days, is stored only as a SHA-256 hash and rotates on every use. Reusing an
   old refresh token revokes all of that user's refresh tokens.
 - **SMS:** `SmsSender` has a console implementation for development and tests, which prints codes
-  to the API log and is refused when `NODE_ENV=production`. The Twilio sender is a stub: finish
-  `twilio-sms-sender.ts` and set the `TWILIO_*` values before real texts can be sent.
-- Nothing yet checks the access token on other routes, and the mobile sign-in screens still use
-  placeholder behaviour.
+  to the API log and is refused when `NODE_ENV=production`. `SMS_PROVIDER=twilio-verify` hands
+  the whole job to Twilio Verify, which generates, sends and checks the code from its own sender
+  pool, so no number is needed and nothing is stored here. `twilio` sends our own codes through
+  the Messages API from a Twilio number you own. A trial account can only text numbers verified
+  in the Twilio console.
+- **Mobile apps:** the customer and driver sign-in and verify screens call these endpoints through
+  `@ivaadrop/auth-native`, which keeps the session in the device keychain or keystore
+  (`expo-secure-store`) and renews it with the refresh token on launch. Set
+  `EXPO_PUBLIC_API_URL` in the app's `.env` (on an Android emulator use `http://10.0.2.2:4000`).
+  Signing out only forgets the session on the device; there is no server-side sign-out yet.
+- Nothing yet checks the access token on other routes. Any UK mobile number can register, so
+  the driver app's "ask the shop to add you" rule is not enforced by the API yet.
 
 ## Not set up yet
 

@@ -1,3 +1,4 @@
+import { usePhoneSignIn } from '@ivaadrop/auth-native';
 import {
   BagIcon,
   fonts,
@@ -18,6 +19,7 @@ import { SocialButtons } from './social-buttons';
 export function SignInScreen() {
   const palette = usePalette();
   const router = useRouter();
+  const { pending, error, requestCode } = usePhoneSignIn();
 
   return (
     <Screen>
@@ -39,7 +41,18 @@ export function SignInScreen() {
       <PhoneSignInForm
         submitLabel="Continue"
         hint="We will text you a code to sign in."
-        onSubmit={(phone) => router.push({ pathname: '/verify', params: { phone } })}
+        pending={pending}
+        error={error}
+        onSubmit={(phone) => {
+          void requestCode(phone).then((sent) => {
+            if (sent) {
+              router.push({
+                pathname: '/verify',
+                params: { phone: phone.national, country: phone.country },
+              });
+            }
+          });
+        }}
       />
       <View style={styles.social}>
         {/* Apple and Google sign-in arrive with the backend. */}

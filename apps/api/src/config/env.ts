@@ -34,10 +34,11 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
 
-    SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'twilio', 'twilio-verify']).default('console'),
     TWILIO_ACCOUNT_SID: z.string().optional(),
     TWILIO_AUTH_TOKEN: z.string().optional(),
     TWILIO_FROM_NUMBER: z.string().optional(),
+    TWILIO_VERIFY_SERVICE_SID: z.string().optional(),
   })
   .superRefine((env, context) => {
     if (env.SMS_PROVIDER === 'console' && env.NODE_ENV === 'production') {
@@ -47,15 +48,18 @@ const envSchema = z
         message: 'The console sender logs codes in plain text and cannot be used in production',
       });
     }
-    if (env.SMS_PROVIDER === 'twilio') {
-      for (const key of [
-        'TWILIO_ACCOUNT_SID',
-        'TWILIO_AUTH_TOKEN',
-        'TWILIO_FROM_NUMBER',
-      ] as const) {
-        if (!env[key]) {
-          context.addIssue({ code: 'custom', path: [key], message: 'Required for Twilio' });
-        }
+    const required = {
+      twilio: ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM_NUMBER'],
+      'twilio-verify': ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID'],
+      console: [],
+    } as const;
+    for (const key of required[env.SMS_PROVIDER]) {
+      if (!env[key]) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `Required for ${env.SMS_PROVIDER}`,
+        });
       }
     }
   });

@@ -1,17 +1,29 @@
+import type { CountryCode } from '@ivaadrop/contracts';
 import { radius } from '@ivaadrop/design-tokens';
+import { phoneCountries } from '@ivaadrop/utils';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { CountryPicker } from './country-picker';
 import { fonts } from '../theme/fonts';
 import { usePalette } from '../theme/use-palette';
 
 type PhoneFieldProps = {
+  country: CountryCode;
+  onCountryChange: (country: CountryCode) => void;
   value: string;
   onChangeText: (value: string) => void;
   onSubmit: () => void;
   invalid?: boolean;
 };
 
-/** UK mobile number input with a fixed +44 prefix. */
-export function PhoneField({ value, onChangeText, onSubmit, invalid = false }: PhoneFieldProps) {
+/** Mobile number input with a country code dropdown. */
+export function PhoneField({
+  country,
+  onCountryChange,
+  value,
+  onChangeText,
+  onSubmit,
+  invalid = false,
+}: PhoneFieldProps) {
   const palette = usePalette();
 
   return (
@@ -26,14 +38,14 @@ export function PhoneField({ value, onChangeText, onSubmit, invalid = false }: P
           },
         ]}
       >
-        <Text style={[styles.prefix, { color: palette.text }]}>+44</Text>
+        <CountryPicker value={country} onChange={onCountryChange} />
         <View style={[styles.divider, { backgroundColor: palette.divider }]} />
         <TextInput
           accessibilityLabel="Mobile number"
           autoComplete="tel"
           textContentType="telephoneNumber"
           keyboardType="phone-pad"
-          placeholder="7700 900123"
+          placeholder={phoneCountries[country].placeholder}
           placeholderTextColor={palette.textMuted}
           value={value}
           onChangeText={onChangeText}
@@ -56,7 +68,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: radius.pill,
   },
-  prefix: { fontFamily: fonts.bold, fontSize: 15 },
   divider: { width: 1.5, height: 18, marginHorizontal: 12 },
   input: {
     flex: 1,

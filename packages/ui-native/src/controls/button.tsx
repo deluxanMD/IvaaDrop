@@ -9,22 +9,31 @@ type ButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'outline';
   icon?: ReactNode;
+  disabled?: boolean;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  icon,
+  disabled = false,
+}: ButtonProps) {
   const palette = usePalette();
   const isPrimary = variant === 'primary';
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
           backgroundColor: isPrimary ? palette.primary : palette.surface,
           borderColor: isPrimary ? palette.primary : palette.border,
-          opacity: pressed ? 0.8 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
         },
       ]}
     >

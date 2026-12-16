@@ -35,6 +35,23 @@ export class OtpChallengeService {
     return code;
   }
 
+  /**
+   * Counts a code request for the rate limiter when an outside service holds the code (Twilio
+   * Verify). The row is already closed and has no usable hash, so `verify` never matches it.
+   */
+  async recordRequest(phone: string, requestIp: string, now = new Date()): Promise<void> {
+    await this.prisma.otpChallenge.create({
+      data: {
+        phone,
+        requestIp,
+        createdAt: now,
+        codeHash: '',
+        consumedAt: now,
+        expiresAt: now,
+      },
+    });
+  }
+
   /** Closes the phone's open challenge, for example when the code could not be delivered. */
   async discard(phone: string, now = new Date()): Promise<void> {
     await this.prisma.otpChallenge.updateMany({
