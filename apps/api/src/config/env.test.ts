@@ -27,6 +27,7 @@ describe('loadEnv', () => {
       TWILIO_ACCOUNT_SID: undefined,
       TWILIO_AUTH_TOKEN: undefined,
       TWILIO_FROM_NUMBER: undefined,
+      TWILIO_VERIFY_SERVICE_SID: undefined,
     });
   });
 
@@ -56,6 +57,23 @@ describe('loadEnv', () => {
 
   it('refuses the console SMS sender in production', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(/console sender/);
+  });
+
+  it('requires a Verify service when Twilio Verify is selected', () => {
+    const verify = { ...base, SMS_PROVIDER: 'twilio-verify' };
+    expect(() => loadEnv(verify)).toThrow(/TWILIO_VERIFY_SERVICE_SID/);
+    expect(() => loadEnv({ ...verify, TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't' })).toThrow(
+      /TWILIO_VERIFY_SERVICE_SID/,
+    );
+    expect(
+      loadEnv({
+        ...verify,
+        NODE_ENV: 'production',
+        TWILIO_ACCOUNT_SID: 'AC1',
+        TWILIO_AUTH_TOKEN: 't',
+        TWILIO_VERIFY_SERVICE_SID: 'VA1',
+      }).SMS_PROVIDER,
+    ).toBe('twilio-verify');
   });
 
   it('requires Twilio credentials when Twilio is selected', () => {

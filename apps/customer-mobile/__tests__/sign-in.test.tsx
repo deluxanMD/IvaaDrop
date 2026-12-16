@@ -38,10 +38,10 @@ describe('customer sign in', () => {
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith({
         pathname: '/verify',
-        params: { phone: '7700900123' },
+        params: { phone: '7700900123', country: 'GB' },
       }),
     );
-    expect(mockSignIn.requestCode).toHaveBeenCalledWith('7700900123');
+    expect(mockSignIn.requestCode).toHaveBeenCalledWith({ country: 'GB', national: '7700900123' });
   });
 
   it('explains an invalid number and stays on the screen', async () => {
@@ -50,7 +50,7 @@ describe('customer sign in', () => {
     await fireEvent.changeText(screen.getByLabelText('Mobile number'), '123');
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter a UK mobile number.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid UK mobile number.');
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
@@ -82,5 +82,40 @@ describe('customer sign in', () => {
     await render(<SignInRoute />);
 
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+
+  it('lets the user pick Sri Lanka and sign in with a Sri Lankan number', async () => {
+    await render(<SignInRoute />);
+
+    expect(screen.getByRole('button', { name: /Country code, United Kingdom \+44/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Country code/ }));
+    expect(screen.getByRole('radio', { name: 'United Kingdom +44' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sri Lanka +94' }));
+
+    expect(screen.getByRole('button', { name: /Country code, Sri Lanka \+94/ })).toBeTruthy();
+    expect(screen.getByPlaceholderText('77 123 4567')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '077 123 4567');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/verify',
+        params: { phone: '771234567', country: 'LK' },
+      }),
+    );
+    expect(mockSignIn.requestCode).toHaveBeenCalledWith({ country: 'LK', national: '771234567' });
+  });
+
+  it('checks the number against the chosen country', async () => {
+    await render(<SignInRoute />);
+
+    await fireEvent.press(screen.getByRole('button', { name: /Country code/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sri Lanka +94' }));
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '07700 900123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid Sri Lankan mobile number.');
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });

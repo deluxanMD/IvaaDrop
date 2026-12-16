@@ -1,12 +1,12 @@
 import { usePhoneSignIn } from '@ivaadrop/auth-native';
 import { VerifyCodeView } from '@ivaadrop/ui-native';
-import { parseUkMobile } from '@ivaadrop/utils';
+import { readPhoneNumber } from '@ivaadrop/utils';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 export function VerifyScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ phone?: string }>();
-  const phone = parseUkMobile(params.phone ?? '');
+  const params = useLocalSearchParams<{ phone?: string; country?: string }>();
+  const phone = readPhoneNumber(params.country, params.phone);
   const { pending, error, requestCode, verifyCode } = usePhoneSignIn();
 
   if (phone === null) return <Redirect href="/sign-in" />;

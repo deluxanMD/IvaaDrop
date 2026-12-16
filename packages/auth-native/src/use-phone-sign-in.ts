@@ -1,11 +1,11 @@
-import { toUkE164 } from '@ivaadrop/utils';
+import type { PhoneNumber } from '@ivaadrop/utils';
 import { useCallback, useState } from 'react';
 import { useAuth } from './auth-context';
 import { signInErrorMessage } from './sign-in-error';
 
 /**
- * Phone sign-in calls with their loading and error state. Both functions take the ten digits
- * after +44 and resolve to whether the call worked, so a screen can decide where to go next.
+ * Phone sign-in calls with their loading and error state. Both functions take the number's
+ * country and national digits and resolve to whether the call worked, so a screen can decide where to go next.
  */
 export function usePhoneSignIn() {
   const { api, signIn } = useAuth();
@@ -27,17 +27,19 @@ export function usePhoneSignIn() {
   }, []);
 
   const requestCode = useCallback(
-    (digits: string) =>
+    (phone: PhoneNumber) =>
       run(async () => {
-        await api.auth.requestOtp({ phone: toUkE164(digits) ?? digits });
+        await api.auth.requestOtp({ phone: phone.national, country: phone.country });
       }),
     [api, run],
   );
 
   const verifyCode = useCallback(
-    (digits: string, code: string) =>
+    (phone: PhoneNumber, code: string) =>
       run(async () => {
-        await signIn(await api.auth.verifyOtp({ phone: toUkE164(digits) ?? digits, code }));
+        await signIn(
+          await api.auth.verifyOtp({ phone: phone.national, country: phone.country, code }),
+        );
       }),
     [api, run, signIn],
   );

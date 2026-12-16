@@ -1,4 +1,4 @@
-import { formatUkMobile } from '@ivaadrop/utils';
+import { formatMobile, type PhoneNumber } from '@ivaadrop/utils';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BackButton } from '../controls/back-button';
@@ -13,8 +13,7 @@ import { ResendCode } from './resend-code';
 const CODE_LENGTH = 6;
 
 type VerifyCodeViewProps = {
-  /** The ten digits after +44. */
-  phone: string;
+  phone: PhoneNumber;
   /** A request is in flight; the button is disabled until it finishes. */
   pending?: boolean;
   /** A problem from the server, shown under the code. */
@@ -51,7 +50,7 @@ export function VerifyCodeView({
         Check your texts
       </Text>
       <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-        {`We sent a ${CODE_LENGTH}-digit code to ${formatUkMobile(phone)}.`}
+        {`We sent a ${CODE_LENGTH}-digit code to ${formatMobile(phone.country, phone.national)}.`}
       </Text>
       <View style={styles.form}>
         <CodeInput

@@ -1,12 +1,24 @@
 import { z } from 'zod';
 
-/** What the user typed. The API normalises it to E.164, so any common UK format is accepted. */
+/** What the user typed. The API normalises it to E.164, so any common local format is accepted. */
 const phoneInputSchema = z.string().trim().min(1).max(32);
+
+/**
+ * Countries a phone number can belong to. The dial codes and number rules live in
+ * `@ivaadrop/utils`; keep the two lists in step.
+ */
+export const countryCodeSchema = z.enum(['GB', 'LK']);
+export type CountryCode = z.infer<typeof countryCodeSchema>;
+export const countryCodes = countryCodeSchema.options;
 
 export const otpCodeLength = 6;
 export const otpCodeSchema = z.string().regex(new RegExp(`^\\d{${otpCodeLength}}$`));
 
-export const requestOtpRequestSchema = z.object({ phone: phoneInputSchema });
+/** `country` says how to read `phone`; it defaults to the United Kingdom. */
+export const requestOtpRequestSchema = z.object({
+  phone: phoneInputSchema,
+  country: countryCodeSchema.default('GB'),
+});
 export type RequestOtpRequest = z.infer<typeof requestOtpRequestSchema>;
 
 export const requestOtpResponseSchema = z.object({
@@ -16,7 +28,11 @@ export const requestOtpResponseSchema = z.object({
 });
 export type RequestOtpResponse = z.infer<typeof requestOtpResponseSchema>;
 
-export const verifyOtpRequestSchema = z.object({ phone: phoneInputSchema, code: otpCodeSchema });
+export const verifyOtpRequestSchema = z.object({
+  phone: phoneInputSchema,
+  country: countryCodeSchema.default('GB'),
+  code: otpCodeSchema,
+});
 export type VerifyOtpRequest = z.infer<typeof verifyOtpRequestSchema>;
 
 export const refreshRequestSchema = z.object({ refreshToken: z.string().min(1).max(256) });

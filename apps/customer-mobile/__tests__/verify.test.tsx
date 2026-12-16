@@ -16,7 +16,7 @@ const mockSignIn = {
   verifyCode: jest.fn(),
 };
 jest.mock('@ivaadrop/auth-native', () => ({ usePhoneSignIn: () => mockSignIn }));
-let mockParams: { phone?: string } = {};
+let mockParams: { phone?: string; country?: string } = {};
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof ReactNative>('react-native');
   return {
@@ -29,7 +29,7 @@ jest.mock('expo-router', () => {
 describe('customer number verification', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockParams = { phone: '7700900123' };
+    mockParams = { phone: '7700900123', country: 'GB' };
     mockSignIn.pending = false;
     mockSignIn.error = null;
     mockSignIn.requestCode.mockResolvedValue(true);
@@ -62,7 +62,10 @@ describe('customer number verification', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Verify and continue' }));
 
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/home'));
-    expect(mockSignIn.verifyCode).toHaveBeenCalledWith('7700900123', '481205');
+    expect(mockSignIn.verifyCode).toHaveBeenCalledWith(
+      { country: 'GB', national: '7700900123' },
+      '481205',
+    );
     expect(mockRouter.dismissAll).toHaveBeenCalled();
   });
 
@@ -95,7 +98,7 @@ describe('customer number verification', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Send again' }));
 
-    expect(mockSignIn.requestCode).toHaveBeenCalledWith('7700900123');
+    expect(mockSignIn.requestCode).toHaveBeenCalledWith({ country: 'GB', national: '7700900123' });
   });
 
   it('offers to send again only after the countdown', async () => {
@@ -120,6 +123,20 @@ describe('customer number verification', () => {
 
   it('returns to sign in without a usable number', async () => {
     mockParams = {};
+    await render(<VerifyRoute />);
+
+    expect(screen.getByText('Redirect to /sign-in')).toBeTruthy();
+  });
+
+  it('shows a Sri Lankan number with its own country code', async () => {
+    mockParams = { phone: '771234567', country: 'LK' };
+    await render(<VerifyRoute />);
+
+    expect(screen.getByText('We sent a 6-digit code to +94 77 123 4567.')).toBeTruthy();
+  });
+
+  it('returns to sign in when the country is unknown', async () => {
+    mockParams = { phone: '7700900123', country: 'US' };
     await render(<VerifyRoute />);
 
     expect(screen.getByText('Redirect to /sign-in')).toBeTruthy();

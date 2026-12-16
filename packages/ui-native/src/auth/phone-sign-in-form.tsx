@@ -1,4 +1,5 @@
-import { parseUkMobile } from '@ivaadrop/utils';
+import type { CountryCode } from '@ivaadrop/contracts';
+import { parseMobile, phoneCountries, type PhoneNumber } from '@ivaadrop/utils';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../controls/button';
@@ -14,8 +15,8 @@ type PhoneSignInFormProps = {
   pending?: boolean;
   /** A problem from the server, shown under the field. */
   error?: string | null;
-  /** Receives the ten digits after +44. */
-  onSubmit: (phone: string) => void;
+  /** Receives the chosen country and the digits after its country code. */
+  onSubmit: (phone: PhoneNumber) => void;
 };
 
 export function PhoneSignInForm({
@@ -26,19 +27,25 @@ export function PhoneSignInForm({
   onSubmit,
 }: PhoneSignInFormProps) {
   const palette = usePalette();
+  const [country, setCountry] = useState<CountryCode>('GB');
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
 
   const submit = () => {
-    const phone = parseUkMobile(value);
-    setInvalid(phone === null);
-    if (phone !== null) onSubmit(phone);
+    const national = parseMobile(country, value);
+    setInvalid(national === null);
+    if (national !== null) onSubmit({ country, national });
   };
 
   return (
     <View style={styles.form}>
       <View style={styles.field}>
         <PhoneField
+          country={country}
+          onCountryChange={(next) => {
+            setCountry(next);
+            setInvalid(false);
+          }}
           value={value}
           invalid={invalid}
           onSubmit={submit}
@@ -47,7 +54,11 @@ export function PhoneSignInForm({
             setInvalid(false);
           }}
         />
-        {invalid ? <ErrorMessage message="Enter a UK mobile number." /> : null}
+        {invalid ? (
+          <ErrorMessage
+            message={`Enter a valid ${phoneCountries[country].adjective} mobile number.`}
+          />
+        ) : null}
         {error && !invalid ? <ErrorMessage message={error} /> : null}
         {hint && !invalid && !error ? (
           <Text style={[styles.hint, { color: palette.textMuted }]}>{hint}</Text>

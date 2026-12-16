@@ -24,6 +24,8 @@ const session: AuthSession = {
   refreshToken: 'refresh',
   user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123' },
 };
+const gb = { country: 'GB', national: '7700900123' } as const;
+const lk = { country: 'LK', national: '771234567' } as const;
 const newer: AuthSession = { ...session, accessToken: 'newer', refreshToken: 'newer-refresh' };
 
 function fakeApi(overrides: Partial<ApiClient['auth']> = {}) {
@@ -136,12 +138,23 @@ describe('usePhoneSignIn', () => {
 
     let sent = false;
     await act(async () => {
-      sent = await result.current.requestCode('7700900123');
+      sent = await result.current.requestCode(gb);
     });
 
     expect(sent).toBe(true);
-    expect(auth.requestOtp).toHaveBeenCalledWith({ phone: '+447700900123' });
+    expect(auth.requestOtp).toHaveBeenCalledWith({ phone: '7700900123', country: 'GB' });
     expect(result.current.error).toBeNull();
+  });
+
+  it('sends the country of a Sri Lankan number', async () => {
+    const { api, auth } = fakeApi();
+    const { result } = await renderHook(() => usePhoneSignIn(), { wrapper: wrapperFor(api) });
+
+    await act(async () => {
+      await result.current.requestCode(lk);
+    });
+
+    expect(auth.requestOtp).toHaveBeenCalledWith({ phone: '771234567', country: 'LK' });
   });
 
   it('signs in and saves the session after a correct code', async () => {
@@ -151,10 +164,14 @@ describe('usePhoneSignIn', () => {
     });
 
     await act(async () => {
-      await result.current.signIn.verifyCode('7700900123', '123456');
+      await result.current.signIn.verifyCode(gb, '123456');
     });
 
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ phone: '+447700900123', code: '123456' });
+    expect(auth.verifyOtp).toHaveBeenCalledWith({
+      phone: '7700900123',
+      country: 'GB',
+      code: '123456',
+    });
     expect(result.current.auth.status).toBe('signedIn');
     expect(mockVault.get('ivaadrop.session')).toContain('"accessToken":"access"');
   });
@@ -169,7 +186,7 @@ describe('usePhoneSignIn', () => {
 
     let ok = true;
     await act(async () => {
-      ok = await result.current.verifyCode('7700900123', '123456');
+      ok = await result.current.verifyCode(gb, '123456');
     });
 
     expect(ok).toBe(false);
@@ -181,7 +198,7 @@ describe('usePhoneSignIn', () => {
     const { result } = await renderHook(() => usePhoneSignIn(), { wrapper: wrapperFor(api) });
 
     await act(async () => {
-      await result.current.requestCode('7700900123');
+      await result.current.requestCode(gb);
     });
 
     expect(result.current.error).toMatch(/could not reach/i);

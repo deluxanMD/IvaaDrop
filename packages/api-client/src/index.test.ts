@@ -30,22 +30,22 @@ describe('auth', () => {
     const fetch = vi.fn(respond({ phone: '+447700900123', expiresInSeconds: 300 }));
     const api = createApiClient({ baseUrl: 'http://api.test', fetch });
 
-    await expect(api.auth.requestOtp({ phone: '07700 900123' })).resolves.toEqual({
+    await expect(api.auth.requestOtp({ phone: '07700 900123', country: 'GB' })).resolves.toEqual({
       phone: '+447700900123',
       expiresInSeconds: 300,
     });
     expect(fetch).toHaveBeenCalledWith('http://api.test/auth/request-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ phone: '07700 900123' }),
+      body: JSON.stringify({ phone: '07700 900123', country: 'GB' }),
     });
   });
 
   it('returns the validated session after verifying a code', async () => {
     const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond(session) });
-    await expect(api.auth.verifyOtp({ phone: '07700900123', code: '123456' })).resolves.toEqual(
-      session,
-    );
+    await expect(
+      api.auth.verifyOtp({ phone: '07700900123', country: 'GB', code: '123456' }),
+    ).resolves.toEqual(session);
   });
 
   it('refreshes a session', async () => {
@@ -56,7 +56,7 @@ describe('auth', () => {
   it('exposes the status of a refused code', async () => {
     const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond({}, 401) });
     const failure = await api.auth
-      .verifyOtp({ phone: '07700900123', code: '000000' })
+      .verifyOtp({ phone: '07700900123', country: 'GB', code: '000000' })
       .catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure).toMatchObject({ status: 401 });

@@ -41,7 +41,12 @@ export function SignInScreen() {
         error={error}
         onSubmit={(phone) => {
           void requestCode(phone).then((sent) => {
-            if (sent) router.push({ pathname: '/verify', params: { phone } });
+            if (sent) {
+              router.push({
+                pathname: '/verify',
+                params: { phone: phone.national, country: phone.country },
+              });
+            }
           });
         }}
       />

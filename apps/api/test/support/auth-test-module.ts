@@ -25,6 +25,7 @@ export const testEnv: Env = {
   TWILIO_ACCOUNT_SID: undefined,
   TWILIO_AUTH_TOKEN: undefined,
   TWILIO_FROM_NUMBER: undefined,
+  TWILIO_VERIFY_SERVICE_SID: undefined,
 };
 
 /** Records messages instead of sending them, so a test can read the code a user would get. */
