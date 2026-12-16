@@ -28,6 +28,10 @@ model User {
   id            String         @id @default(uuid()) @db.Uuid
   /// Normalised E.164 number, for example +447700900123.
   phone         String         @unique
+  /// Null until the user completes their profile. The email is unverified, so not unique.
+  firstName     String?
+  lastName      String?
+  email         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]

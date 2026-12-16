@@ -22,20 +22,26 @@ const session: AuthSession = {
   accessToken: 'access',
   accessTokenExpiresInSeconds: 900,
   refreshToken: 'refresh',
-  user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123' },
+  user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123', profile: null },
 };
+const profile = { firstName: 'Priya', lastName: 'Shah', email: 'priya@example.com' };
+const completed = { ...session.user, profile };
 const gb = { country: 'GB', national: '7700900123' } as const;
 const lk = { country: 'LK', national: '771234567' } as const;
 const newer: AuthSession = { ...session, accessToken: 'newer', refreshToken: 'newer-refresh' };
 
-function fakeApi(overrides: Partial<ApiClient['auth']> = {}) {
+function fakeApi(
+  overrides: Partial<ApiClient['auth']> = {},
+  updateProfile = jest.fn().mockResolvedValue(completed),
+) {
   const auth = {
     requestOtp: jest.fn().mockResolvedValue({ phone: '+447700900123', expiresInSeconds: 300 }),
     verifyOtp: jest.fn().mockResolvedValue(session),
     refresh: jest.fn().mockResolvedValue(newer),
     ...overrides,
   };
-  return { api: { health: jest.fn(), auth } as unknown as ApiClient, auth };
+  const users = { updateProfile };
+  return { api: { health: jest.fn(), auth, users } as unknown as ApiClient, auth, users };
 }
 
 const storeSession = (value: AuthSession, accessTokenExpiresAt: number) =>
@@ -202,5 +208,56 @@ describe('usePhoneSignIn', () => {
     });
 
     expect(result.current.error).toMatch(/could not reach/i);
+  });
+});
+
+describe('updating the profile', () => {
+  beforeEach(() => mockVault.clear());
+
+  const renderSignedIn = async (api: ApiClient) => {
+    const { result } = await renderHook(() => useAuth(), { wrapper: wrapperFor(api) });
+    await waitFor(() => expect(result.current.status).toBe('signedIn'));
+    return result;
+  };
+
+  it('saves the details without moving the token expiry', async () => {
+    const expiresAt = Date.now() + 600_000;
+    storeSession(session, expiresAt);
+    const { api, users } = fakeApi();
+    const result = await renderSignedIn(api);
+
+    await act(() => result.current.updateProfile(profile));
+
+    expect(users.updateProfile).toHaveBeenCalledWith(profile, 'access');
+    expect(result.current.session?.user.profile).toEqual(profile);
+    expect(JSON.parse(mockVault.get('ivaadrop.session') ?? '')).toMatchObject({
+      session: { user: { profile } },
+      accessTokenExpiresAt: expiresAt,
+    });
+  });
+
+  it('renews an access token that expired while the form was open', async () => {
+    storeSession(session, Date.now() + 600_000);
+    const { api, users } = fakeApi();
+    const result = await renderSignedIn(api);
+    storeSession(session, Date.now() - 1000);
+
+    await act(() => result.current.updateProfile(profile));
+
+    expect(users.updateProfile).toHaveBeenCalledWith(profile, 'newer');
+    expect(mockVault.get('ivaadrop.session')).toContain('newer-refresh');
+  });
+
+  it('signs out when the server refuses the session', async () => {
+    storeSession(session, Date.now() + 600_000);
+    const { api } = fakeApi({}, jest.fn().mockRejectedValue(new ApiError(401)));
+    const result = await renderSignedIn(api);
+
+    await act(async () => {
+      await expect(result.current.updateProfile(profile)).rejects.toThrow('401');
+    });
+
+    expect(result.current.status).toBe('signedOut');
+    expect(mockVault.size).toBe(0);
   });
 });

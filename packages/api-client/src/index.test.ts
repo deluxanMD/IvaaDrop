@@ -10,7 +10,7 @@ const session = {
   accessToken: 'jwt',
   accessTokenExpiresInSeconds: 900,
   refreshToken: 'refresh',
-  user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123' },
+  user: { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123', profile: null },
 };
 
 describe('createApiClient', () => {
@@ -65,5 +65,21 @@ describe('auth', () => {
   it('rejects a malformed session', async () => {
     const api = createApiClient({ baseUrl: 'http://api.test', fetch: respond({ nope: true }) });
     await expect(api.auth.refresh({ refreshToken: 'x' })).rejects.toThrow();
+  });
+});
+
+describe('users', () => {
+  it('puts the profile with the access token', async () => {
+    const profile = { firstName: 'Priya', lastName: 'Shah', email: 'priya@example.com' };
+    const user = { ...session.user, profile };
+    const fetch = vi.fn(respond(user));
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch });
+
+    await expect(api.users.updateProfile(profile, 'jwt')).resolves.toEqual(user);
+    expect(fetch).toHaveBeenCalledWith('http://api.test/users/me/profile', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer jwt' },
+      body: JSON.stringify(profile),
+    });
   });
 });

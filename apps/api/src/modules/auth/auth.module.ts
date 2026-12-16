@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { codeVerifierProvider } from './otp/code-verifier.provider.js';
@@ -14,9 +15,10 @@ import { TokenService } from './token.service.js';
     OtpChallengeService,
     OtpRateLimiter,
     TokenService,
+    AccessTokenGuard,
     smsSenderProvider,
     codeVerifierProvider,
   ],
-  exports: [TokenService],
+  exports: [TokenService, AccessTokenGuard],
 })
 export class AuthModule {}

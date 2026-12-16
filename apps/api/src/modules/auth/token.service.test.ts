@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuthTestModule, testEnv } from '../../../test/support/auth-test-module.js';
 import { TokenService } from './token.service.js';
 
-const user = { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123' };
+const user = { id: '2f1c3f4e-6b0a-4c55-9a39-0d7c0b0a6f10', phone: '+447700900123', profile: null };
 const now = new Date('2026-01-01T12:00:00Z');
 
 describe('TokenService', () => {

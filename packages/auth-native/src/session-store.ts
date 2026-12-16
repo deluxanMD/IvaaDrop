@@ -1,4 +1,4 @@
-import { authSessionSchema, type AuthSession } from '@ivaadrop/contracts';
+import { authSessionSchema, type AuthSession, type AuthUser } from '@ivaadrop/contracts';
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 
@@ -21,6 +21,13 @@ export const sessionStore = {
     };
     await SecureStore.setItemAsync(KEY, JSON.stringify(stored));
     return stored;
+  },
+
+  /** Updates the stored user without changing when the access token expires. */
+  async saveUser(stored: StoredSession, user: AuthUser): Promise<StoredSession> {
+    const next = { ...stored, session: { ...stored.session, user } };
+    await SecureStore.setItemAsync(KEY, JSON.stringify(next));
+    return next;
   },
 
   /** Returns `null` when nothing is stored or what is stored is not a valid session. */

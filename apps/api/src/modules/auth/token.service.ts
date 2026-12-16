@@ -1,20 +1,16 @@
-import type { AuthSession } from '@ivaadrop/contracts';
+import type { AuthSession, AuthUser } from '@ivaadrop/contracts';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { SignJWT, jwtVerify } from 'jose';
 import { createHash, randomBytes } from 'node:crypto';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import { toAuthUser } from './to-auth-user.js';
 
 type TokenEnv = Pick<Env, 'AUTH_SECRET' | 'ACCESS_TOKEN_TTL_SECONDS' | 'REFRESH_TOKEN_TTL_DAYS'>;
 
 const issuer = 'ivaadrop-api';
 const algorithm = 'HS256';
 const day = 24 * 60 * 60 * 1000;
-
-export interface TokenUser {
-  id: string;
-  phone: string;
-}
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -34,7 +30,7 @@ export class TokenService {
     this.key = new TextEncoder().encode(env.AUTH_SECRET);
   }
 
-  async issueSession(user: TokenUser, now = new Date()): Promise<AuthSession> {
+  async issueSession(user: AuthUser, now = new Date()): Promise<AuthSession> {
     const issuedAt = Math.floor(now.getTime() / 1000);
     const accessToken = await new SignJWT({ phone: user.phone })
       .setProtectedHeader({ alg: algorithm })
@@ -84,10 +80,10 @@ export class TokenService {
     });
     if (revoked.count !== 1) throw new UnauthorizedException('Invalid refresh token');
 
-    return this.issueSession({ id: stored.user.id, phone: stored.user.phone }, now);
+    return this.issueSession(toAuthUser(stored.user), now);
   }
 
-  /** Returns the user id from a valid access token, or throws 401. For the future auth guard. */
+  /** Returns the user id from a valid access token, or throws 401. */
   async verifyAccessToken(token: string): Promise<string> {
     try {
       const { payload } = await jwtVerify(token, this.key, {

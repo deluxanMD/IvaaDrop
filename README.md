@@ -156,6 +156,7 @@ and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
 | ------------------------ | ---------------------------------------------------------------------------------------- |
 | `POST /auth/request-otp` | Normalises the number to E.164 for its country, sends a six-digit code (valid 5 minutes) |
 | `POST /auth/verify-otp`  | Checks the code; creates the user on first success; returns a session                    |
+| `PUT /users/me/profile`  | Saves first name, last name and email; needs `Authorization: Bearer <access token>`      |
 | `POST /auth/refresh`     | Trades a refresh token for a new session                                                 |
 
 - **Codes** are stored only as an HMAC keyed with `AUTH_SECRET` and the challenge id. A challenge
@@ -177,7 +178,10 @@ and typed calls in `@ivaadrop/api-client` (`api.auth.*`).
   (`expo-secure-store`) and renews it with the refresh token on launch. Set
   `EXPO_PUBLIC_API_URL` in the app's `.env` (on an Android emulator use `http://10.0.2.2:4000`).
   Signing out only forgets the session on the device; there is no server-side sign-out yet.
-- Nothing yet checks the access token on other routes. Any UK mobile number can register, so
+- **Profile:** after first sign-in both apps ask for a first name, last name and email before
+  showing home. The session's `user.profile` is `null` until then. Customers browsing as guests
+  are not asked, and the email address is not verified.
+- Only the profile route checks the access token so far. Any UK mobile number can register, so
   the driver app's "ask the shop to add you" rule is not enforced by the API yet.
 
 ## Not set up yet

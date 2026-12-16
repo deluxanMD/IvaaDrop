@@ -1,5 +1,5 @@
 import type { ApiClient } from '@ivaadrop/api-client';
-import type { AuthSession } from '@ivaadrop/contracts';
+import type { AuthSession, UserProfile } from '@ivaadrop/contracts';
 import { createContext, useContext } from 'react';
 
 export type AuthState = {
@@ -11,6 +11,8 @@ export type AuthState = {
   signIn: (session: AuthSession) => Promise<void>;
   /** Forgets the session on this device. */
   signOut: () => Promise<void>;
+  /** Saves the signed-in user's details and updates the session with them. */
+  updateProfile: (profile: UserProfile) => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthState | null>(null);

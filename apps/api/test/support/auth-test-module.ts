@@ -4,6 +4,7 @@ import { ENV, type Env } from '../../src/config/env.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { AuthModule } from '../../src/modules/auth/auth.module.js';
 import { SMS_SENDER, type SmsSender } from '../../src/modules/auth/sms/sms-sender.js';
+import { UsersModule } from '../../src/modules/users/users.module.js';
 import { FakePrisma } from './fake-prisma.js';
 
 export const testEnv: Env = {
@@ -66,7 +67,7 @@ export async function createAuthTestModule(env: Partial<Env> = {}) {
   class TestInfrastructureModule {}
 
   const module = await Test.createTestingModule({
-    imports: [TestInfrastructureModule, AuthModule],
+    imports: [TestInfrastructureModule, AuthModule, UsersModule],
   })
     .overrideProvider(SMS_SENDER)
     .useValue(sms)
