@@ -4,7 +4,7 @@ packages:
 
 # One version for dependencies shared across the workspace.
 catalog:
-  '@types/node': ^22.19.0
+  '@types/node': ^26.6.12
   '@types/react': ~19.3.0
   react: 19.3.0
   react-dom: 19.3.0
